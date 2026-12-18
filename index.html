@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>three.js 測試展示</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1020; font-family: system-ui, sans-serif; }
+  #app { width: 100%; height: 100%; }
+  .hud { position: fixed; top: 16px; left: 16px; color: #e5e7eb; z-index: 10;
+         background: rgba(15,23,42,.65); padding: 12px 16px; border-radius: 12px;
+         backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,.08); max-width: 320px; }
+  .hud h1 { font-size: 18px; margin: 0 0 6px; letter-spacing: .5px; }
+  .hud p { margin: 4px 0; font-size: 12px; color: #9ca3af; line-height: 1.5; }
+  .badge { display:inline-block; padding:2px 8px; border-radius:999px; background:#1f6feb; color:#fff; font-size:11px; margin-right:6px; }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="app"></div>
+<div class="hud">
+  <h1><span class="badge">three.js</span>測試展示</h1>
+  <p>滑鼠左鍵拖曳旋轉視角、滾輪縮放、右鍵平移。</p>
+  <p>金屬球體與彩色立方體皆會緩慢旋轉。</p>
+</div>
+<script type="module">
+  import * as THREE from 'three';
+  import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+  const container = document.getElementById('app');
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0b1020);
+  scene.fog = new THREE.Fog(0x0b1020, 8, 30);
+
+  const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 100);
+  camera.position.set(4.5, 3.2, 6);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  container.appendChild(renderer.domElement);
+
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.06;
+  controls.minDistance = 3;
+  controls.maxDistance = 18;
+
+  // Lights
+  const ambient = new THREE.AmbientLight(0x8899bb, 0.55);
+  scene.add(ambient);
+  const dir = new THREE.DirectionalLight(0xffffff, 2.1);
+  dir.position.set(6, 9, 5);
+  dir.castShadow = true;
+  dir.shadow.mapSize.set(1024, 1024);
+  scene.add(dir);
+  const fill = new THREE.PointLight(0x6c8cff, 18, 20);
+  fill.position.set(-5, 2.5, -3);
+  scene.add(fill);
+
+  // Ground
+  const ground = new THREE.Mesh(
+    new THREE.CircleGeometry(9, 64),
+    new THREE.ShadowMaterial({ opacity: 0.35 })
+  );
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.y = -1.6;
+  ground.receiveShadow = true;
+  scene.add(ground);
+
+  const grid = new THREE.GridHelper(18, 18, 0x274068, 0x172033);
+  grid.position.y = -1.6;
+  scene.add(grid);
+
+  // Cube
+  const cube = new THREE.Mesh(
+    new THREE.BoxGeometry(1.5, 1.5, 1.5),
+    new THREE.MeshStandardMaterial({ color: 0x4f8cff, metalness: 0.35, roughness: 0.25, emissive: 0x1a2f66, emissiveIntensity: 0.5 })
+  );
+  cube.position.set(-1.4, -0.6, 0);
+  cube.castShadow = true;
+  cube.receiveShadow = true;
+  scene.add(cube);
+
+  // Sphere
+  const sphere = new THREE.Mesh(
+    new THREE.SphereGeometry(1.1, 64, 64),
+    new THREE.MeshStandardMaterial({ color: 0xffb347, metalness: 0.9, roughness: 0.12 })
+  );
+  sphere.position.set(1.6, -0.45, 0.4);
+  sphere.castShadow = true;
+  sphere.receiveShadow = true;
+  scene.add(sphere);
+
+  // Torus knot
+  const knot = new THREE.Mesh(
+    new THREE.TorusKnotGeometry(0.62, 0.2, 120, 16),
+    new THREE.MeshStandardMaterial({ color: 0x51e2a6, metalness: 0.6, roughness: 0.2, emissive: 0x0a3b2c, emissiveIntensity: 0.35 })
+  );
+  knot.position.set(0, 0.8, -1.6);
+  knot.castShadow = true;
+  knot.receiveShadow = true;
+  scene.add(knot);
+
+  function onResize() {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  }
+  window.addEventListener('resize', onResize);
+
+  const clock = new THREE.Clock();
+  function tick() {
+    requestAnimationFrame(tick);
+    const t = clock.getElapsedTime();
+    cube.rotation.x = t * 0.5;
+    cube.rotation.y = t * 0.7;
+    sphere.position.y = -0.45 + Math.sin(t * 1.6) * 0.22;
+    sphere.rotation.y = t * 0.9;
+    knot.rotation.x = t * 0.35;
+    knot.rotation.y = t * 0.5;
+    controls.update();
+    renderer.render(scene, camera);
+  }
+  tick();
+</script>
+</body>
+</html>
